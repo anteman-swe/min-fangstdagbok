@@ -3,13 +3,13 @@ package org.example.fiskeexperten.service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.net.URI;
 import java.util.Optional;
 
 /**
- * Sparar och hämtar fångstbilder.
- * Just nu finns bara MinnesBildLagring (bilder i minnet).
- * TODO (Trello: "Spara fiskbild i S3"): skapa en S3BildLagring som implementerar samma interface
- * – då behöver inget annat i koden ändras.
+ * Sparar och hämtar fångstbilder. Två varianter, styrs av fiskeexperten.bilder.lagring:
+ *  - s3 (standard): S3BildLagring – bilderna i en privat S3-bucket (lokalt Floci)
+ *  - minne: MinnesBildLagring – bilderna i minnet, t.ex. för tester utan Docker
  */
 public interface BildLagring {
 
@@ -19,6 +19,14 @@ public interface BildLagring {
     Optional<Bild> hamta(String nyckel);
 
     void radera(String nyckel);
+
+    /**
+     * En tillfällig länk som webbläsaren kan hämta bilden från direkt (presignerad S3-länk).
+     * Tom om lagringen inte har sådana länkar – då skickar servern bilden själv.
+     */
+    default Optional<URI> visningsLank(String nyckel) {
+        return Optional.empty();
+    }
 
     record Bild(byte[] data, String contentType) {
     }

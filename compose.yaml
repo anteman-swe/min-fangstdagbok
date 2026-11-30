@@ -7,6 +7,8 @@ services:
       POSTGRES_USER: appuser
       POSTGRES_PASSWORD: byt_till_ett_starkt_losenord
     ports:
+      # 15432 på datorn (inte 5432) så att det inte krockar med en PostgreSQL som är installerad
+      # direkt i Windows/Mac. Inne i Docker lyssnar databasen fortfarande på 5432.
       - "127.0.0.1:15432:5432"
     shm_size: "256mb"
     volumes:
@@ -17,23 +19,22 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-  garaged:
-    build:
-      context: ./garage
-      dockerfile: Containerfile
-    restart: unless-stopped
+  # S3-lagring för fångstbilderna. Floci är en gratis emulator av AWS (bl.a. S3) som körs lokalt.
+  floci:
+    image: floci/floci:latest
     ports:
-      - "3900:3900"
-      - "3901:3901"
-      - "3902:3902"
-      - "3903:3903"
+      # Bara åtkomlig från den egna datorn (127.0.0.1), inte från nätverket
+      - "127.0.0.1:4566:4566"
+    environment:
+      # Spara på disk så att bilderna finns kvar när containern startas om (standard är bara i minnet)
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      # Strängare kontroll: privata objekt kan bara läsas med giltig signatur, okända nycklar nekas.
+      # Avstängt tills vi har testat det tillsammans med appens nycklar – se README ("Säkerhet").
+      # FLOCI_SERVICES_S3_ENFORCE_AUTH: "true"
     volumes:
-      - ./garage/garage.toml:/etc/garage.toml
-    healthcheck:
-      test: [ "CMD", "garage", "status" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - flocidata:/app/data
 
 volumes:
   pgdata:
+  flocidata:
