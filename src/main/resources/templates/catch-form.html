@@ -26,11 +26,11 @@
             </label>
             <p th:if="${#fields.hasErrors('bild')}" th:errors="*{bild}" class="mt-1 text-[13px] text-destructive"></p>
 
-            <!-- TODO (Trello: AI-kortet): koppla till Spring AI -->
-            <button type="button" disabled title="Kommer snart"
-                    class="mt-3 flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-secondary py-2 text-sm font-semibold text-secondary-foreground opacity-60">
-                <svg th:replace="~{fragments/icons :: sparkles('h-4 w-4 text-accent')}"></svg> Identifiera art med AI
+            <button type="button" id="foresla-art" th:data-url="@{/api/artforslag}"
+                    class="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-secondary py-2 text-sm font-semibold text-secondary-foreground disabled:opacity-60">
+                <svg th:replace="~{fragments/icons :: sparkles('h-4 w-4 text-accent')}"></svg> Föreslå art
             </button>
+            <p id="artforslag-status" role="status" aria-live="polite" class="mt-1 text-sm text-muted-foreground"></p>
 
             <div class="mt-4">
                 <label for="art" class="block text-sm font-medium">Art</label>

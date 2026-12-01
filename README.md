@@ -23,6 +23,11 @@ Kör det efter att du ändrat klasser i mallarna.
 - Fångster sparas i PostgreSQL/PostGIS; varje användare ser bara sina egna
 - Karta med Leaflet + OpenStreetMap, sök, redigera och radera fångster, bilduppladdning
 - Ctrl + scroll för att zooma kartan
+- Föreslå art från en nyvald bild innan fångsten sparas. Bilden skickas till Google Gemini för analys; kontrollera förslaget innan du sparar.
+
+För artförslag används Spring-profilen `dev`, eftersom Gemini-inställningarna finns i `src/main/resources/application-dev.properties`. Den aktuella modellen är `gemini-3.5-flash-lite`. Sätt miljövariabeln `GEMINI_API_KEY` innan appen startas. JPEG, PNG och GIF stöds, högst 10 MB.
+
+I IntelliJ: öppna **Run → Edit Configurations**, välj appens körkonfiguration och ange `dev` i **Active profiles**. Lägg till `GEMINI_API_KEY=DIN_GEMINI_API_NYCKEL` under **Environment variables** och ersätt platshållaren med din nyckel.
 
 ## Databas
 
@@ -39,4 +44,3 @@ node --test "src/test/js/**/*.test.js"     # tester för karta.js
 ## Inte klart än
 
 - **Bilder** sparas i minnet (`MinnesBildLagring`). Skapa `S3BildLagring implements BildLagring` mot Garage.
-- **AI** – knappen "Identifiera art med AI" är avstängd tills Spring AI är inkopplat.
