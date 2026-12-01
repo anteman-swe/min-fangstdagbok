@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- Gemensamma delar som alla sidor använder -->
+<html lang="sv" xmlns:th="http://www.thymeleaf.org">
+
+<head th:fragment="head(titel)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${titel}">FiskeExperten</title>
+    <meta name="description" content="Logga dina fångster på kartan">
+    <link rel="icon" type="image/x-icon" th:href="@{/favicon.ico}">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&amp;family=Manrope:wght@400;500;600;700&amp;display=swap">
+
+    <!-- Leaflet: kartbibliotek (OpenStreetMap) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <!-- Tailwind CSS (kompilerad av tailwind-maven-plugin) -->
+    <link rel="stylesheet" th:href="@{/css/output.css}">
+</head>
+
+<body>
+
+<header th:fragment="header(aktiv)" class="topbar bg-lake text-lake-foreground sticky top-0 z-50">
+    <a th:href="@{/karta}" class="brand flex items-center gap-2 font-semibold">
+        <svg th:replace="~{fragments/icons :: fish('icon w-5 h-5')}"></svg> FiskeExperten
+    </a>
+    <nav class="topbar__nav hidden md:flex gap-5 text-sm">
+        <a th:href="@{/karta}" th:classappend="${aktiv == 'karta'} ? 'opacity-100' : 'opacity-80'">Karta</a>
+        <a th:href="@{/karta} + '#fangster'">Mina fångster</a>
+        <a th:href="@{/om}" th:classappend="${aktiv == 'om'} ? 'opacity-100' : 'opacity-80'">Om</a>
+    </nav>
+    <!-- Utloggning kräver POST (CSRF-skyddad), därför ett formulär i stället för en länk -->
+    <form th:action="@{/logga-ut}" method="post" class="topbar__logout ml-auto flex items-center gap-1 text-sm">
+        <button type="submit" class="topbar__logout-btn flex items-center gap-1 px-0 bg-none border-0 text-inherit font-inherit cursor-pointer">
+            <svg th:replace="~{fragments/icons :: logOut('icon w-4 h-4')}"></svg> Logga ut
+        </button>
+    </form>
+</header>
+
+</body>
+
+</html>
