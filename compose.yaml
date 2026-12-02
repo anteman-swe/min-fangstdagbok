@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: gis
       POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: byt_till_ett_starkt_losenord
+      POSTGRES_PASSWORD: postgis
     ports:
       - "127.0.0.1:5432:5432"
     shm_size: "256mb"
