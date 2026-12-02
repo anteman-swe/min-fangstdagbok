@@ -52,4 +52,62 @@
   .map-tips.is-synlig {
     opacity: 1;
   }
+  .drawer.is-open {
+    display: flex !important;
+  }
+  .drawer__panel {
+    background: oklch(0.99 0.008 85) !important; /* tillfällig för felsökning */
+  }
+  @media (max-width: 768px) {
+    .drawer__panel {
+      animation: slide-up 0.3s ease-out;
+    }
+    @keyframes slide-up {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 0;
+    border-radius: var(--radius-xl);
+    padding: 0.75rem 1.25rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .btn:hover {
+    opacity: 0.9;
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  .btn-primary {
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+  .btn-secondary {
+    background: var(--color-secondary);
+    color: var(--color-secondary-foreground);
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+  }
+  .btn-block {
+    width: 100%;
+  }
+  .icon-btn {
+    display: inline-flex;
+    padding: 0.25rem;
+    background: none;
+    border: 0;
+    border-radius: 0.5rem;
+    cursor: pointer;
+  }
+  .icon-btn:hover {
+    background: var(--color-muted);
+  }
 }

@@ -27,7 +27,7 @@ services:
       postgis:
         condition: service_healthy
     environment:
-      DB_PASSWORD: byt_till_ett_starkt_losenord
+      DB_PASSWORD: postgis
       spring.datasource.url: jdbc:postgresql://postgis:5432/gis
       spring.datasource.username: appuser
     ports:

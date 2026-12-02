@@ -213,9 +213,13 @@
     });
   }
 
+  const fab = document.querySelector('[data-oppna-form]');
+
   function oppnaPanel() {
     drawer.classList.add('is-open');
+    drawer.classList.remove('hidden');
     document.body.classList.add('no-scroll');
+    if (fab) fab.style.display = 'none';
     // Lyssna på klick på huvudkartan för att välja position
     karta.on('click', onHuvudKartaKlick);
     // Dubbelklick centrerar utan att sätta markör
@@ -226,9 +230,11 @@
     // Vid redigering: gå tillbaka till kartan så att formuläret töms
     if (drawer.dataset.avbrytUrl) { window.location.href = drawer.dataset.avbrytUrl; return; }
     drawer.classList.remove('is-open');
+    drawer.classList.add('hidden');
     document.body.classList.remove('no-scroll');
     karta.off('click', onHuvudKartaKlick);
     karta.off('dblclick', onHuvudKartaDubbelklick);
+    if (fab) fab.style.display = '';
   }
 
   document.querySelectorAll('[data-oppna-form]').forEach(function (b) { b.addEventListener('click', oppnaPanel); });
@@ -264,3 +270,18 @@ document.querySelectorAll('[data-bekrafta-radera]').forEach(function (form) {
     if (!window.confirm('Radera ' + form.dataset.art + '? Det går inte att ångra.')) e.preventDefault();
   });
 });
+
+// ===== Mobilmeny =====
+const menyKnapp = document.getElementById('mobilmeny-knapp');
+const meny = document.getElementById('mobilmeny');
+if (menyKnapp && meny) {
+  menyKnapp.addEventListener('click', function () {
+    meny.classList.toggle('hidden');
+  });
+  // Stäng meny vid klick på länk
+  meny.querySelectorAll('a, button').forEach(function (el) {
+    el.addEventListener('click', function () {
+      meny.classList.add('hidden');
+    });
+  });
+}
