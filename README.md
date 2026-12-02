@@ -6,12 +6,11 @@ En fiskekarta med AI-analys av fiskebilder
 Krav: Java (se `java.version` i `pom.xml`) och Docker.
 
 ```sh
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+./mvnw spring-boot:run
 ```
 
 - `spring-boot-docker-compose` startar PostGIS och Garage (S3) från `compose.yaml` automatiskt.
-- Profilen `dev` lägger in ett demokonto: **demo@fiskeexperten.se / demo1234** med fyra exempelfångster.
-  Utan profilen skapar du ett konto på `/registrera`.
+- Skapa ett konto på /registrera
 - Öppna http://localhost:8080
 
 Tailwind byggs av `tailwind-maven-plugin` vid `./mvnw compile` (`static/css/input.css` → `output.css`).
@@ -25,10 +24,9 @@ Kör det efter att du ändrat klasser i mallarna.
 - Ctrl + scroll för att zooma kartan
 - Föreslå art från en nyvald bild innan fångsten sparas. Bilden skickas till Google Gemini för analys; kontrollera förslaget innan du sparar.
 
-För artförslag används Spring-profilen `dev`, eftersom Gemini-inställningarna finns i `src/main/resources/application-dev.properties`. Den aktuella modellen är `gemini-3.5-flash-lite`. Sätt miljövariabeln `GEMINI_API_KEY` innan appen startas. JPEG, PNG och GIF stöds, högst 10 MB.
-
-I IntelliJ: öppna **Run → Edit Configurations**, välj appens körkonfiguration och ange `dev` i **Active profiles**. Lägg till `GEMINI_API_KEY=DIN_GEMINI_API_NYCKEL` under **Environment variables** och ersätt platshållaren med din nyckel.
-
+Artförslag är avstängda som standard. För att aktivera dem lokalt sätter man SPRING_AI_MODEL_CHAT=google-genai
+och GEMINI_API_KEY=DIN_GEMINI_API_NYCKEL under Environment variables i IntelliJ och startar om appen.
+Active profiles kan vara tomt.
 ## Databas
 
 Flyway äger schemat (`src/main/resources/db/migration`). Ändra aldrig en körd migrering –
