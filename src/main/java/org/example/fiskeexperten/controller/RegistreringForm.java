@@ -23,7 +23,7 @@ public class RegistreringForm {
     private String losenordIgen;
 
     public String getEmail() { return email; }
-    public void setEmail(String email) { this.email = email; }
+    public void setEmail(String email) { this.email = email == null ? null : email.trim(); }
 
     public String getLosenord() { return losenord; }
     public void setLosenord(String losenord) { this.losenord = losenord; }
