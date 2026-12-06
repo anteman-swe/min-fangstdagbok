@@ -1,44 +1,76 @@
-# Fiskeexperten
-En fiskekarta med AI-analys av fiskebilder
+# Fiskeexperten – kombinerat
+
+Fångstdagbok på kartan med AI-analys av fiskebilder. Detta repo kombinerar funktionaliteten från
+**min-fangstdagbok** (inloggning, fångstdagbok med karta, CRUD för fångster, PostGIS-positioner)
+med techstacken från **anteman-fiskexperten** (Thymeleaf + Tailwind CSS, Spring Security +
+OAuth2 Client, Session JDBC, Lombok, Docker Compose med PostGIS). *OBS: Byggt och testat med Java 25
+på detta system (anteman anger Java 27).*
 
 ## Kör igång
 
-Krav: Java (se `java.version` i `pom.xml`) och Docker.
+Krav: Java 21+, Maven, Docker (för PostGIS via Docker Compose).
 
 ```sh
+# Starta PostGIS-databasen
+docker compose up -d
+
+# Sätt databaslösenordet
+export DB_PASSWORD=byt_till_ett_starkt_losenord
+
+# Bygg och kör
 ./mvnw spring-boot:run
 ```
 
-- `spring-boot-docker-compose` startar PostGIS och Garage (S3) från `compose.yaml` automatiskt.
-- Skapa ett konto på /registrera
-- Öppna http://localhost:8080
+Öppna sedan http://localhost:8080
 
-Tailwind byggs av `tailwind-maven-plugin` vid `./mvnw compile` (`static/css/input.css` → `output.css`).
-Kör det efter att du ändrat klasser i mallarna.
+## Artförslag med Gemini
 
-## Funktioner
+Artförslag är avstängda som standard. För att aktivera funktionen lokalt,
+sätt `SPRING_AI_MODEL_CHAT=google-genai` och ange din egen Gemini-nyckel
+i `GEMINI_API_KEY` under Environment variables i IntelliJ. Starta sedan
+om appen. Fältet Active profiles kan vara tomt.
 
-- Inloggning och registrering (Spring Security, BCrypt, sessioner i databasen)
-- Fångster sparas i PostgreSQL/PostGIS; varje användare ser bara sina egna
-- Karta med Leaflet + OpenStreetMap, sök, redigera och radera fångster, bilduppladdning
-- Ctrl + scroll för att zooma kartan
-- Föreslå art från en nyvald bild innan fångsten sparas. Bilden skickas till Google Gemini för analys; kontrollera förslaget innan du sparar.
+När du klickar på **Föreslå art** skickas den valda bilden till Google Gemini.
+Kontrollera artförslaget innan du sparar fångsten.
 
-Artförslag är avstängda som standard. För att aktivera dem lokalt sätter man SPRING_AI_MODEL_CHAT=google-genai
-och GEMINI_API_KEY=DIN_GEMINI_API_NYCKEL under Environment variables i IntelliJ och startar om appen.
-Active profiles kan vara tomt.
-## Databas
+## Teknikstack
 
-Flyway äger schemat (`src/main/resources/db/migration`). Ändra aldrig en körd migrering –
-lägg till en ny fil (`V3__...sql`). Hibernate kontrollerar bara att entiteterna matchar (`ddl-auto=validate`).
+| Komponent | Teknik |
+|-----------|--------|
+| Språk | Java 25 (anteman anger 27) |
+| Ramverk | Spring Boot 4.2.0 |
+| Mallmotor | Thymeleaf + Tailwind CSS |
+| Säkerhet | Spring Security + OAuth2 Client, Session JDBC |
+| Databas | PostgreSQL + PostGIS (via Docker Compose) |
+| ORM | Spring Data JPA + Hibernate Spatial |
+| Migreringar | Flyway |
+| Byggverktyg | Maven |
+| Test | Spring Boot Test, Testcontainers |
 
-## Tester
+## Struktur
 
-```sh
-./mvnw test                                # Java-tester (startar PostGIS i Docker via Testcontainers)
-node --test "src/test/js/**/*.test.js"     # tester för karta.js
+```
+src/main/java/se/fiskeexperten/
+├── FiskeexpertenApplication.java
+├── config/           ← Säkerhetskonfiguration
+├── controller/       ← Webbf controlerar (/karta, /fangster, /login, …)
+├── model/            ← JPA-entiteter (Fangst, Anvandare)
+├── repository/       ← Spring Data-repositories
+├── service/          ← Affärslogik
+└── security/         ← OAuth2 / säkerhetskomponenter
+
+src/main/resources/
+├── templates/        ← Thymeleaf-mallar
+├── static/css/       ← Tailwind-indata och kompilerad CSS
+├── static/js/        ← Leaflet-kartan och panel-logik
+└── db/migration/     ← Flyway SQL-migreringar
 ```
 
-## Inte klart än
+## Databas
 
-- **Bilder** sparas i minnet (`MinnesBildLagring`). Skapa `S3BildLagring implements BildLagring` mot Garage.
+Tabellerna skapas av **Flyway** vid start (`src/main/resources/db/migration`). PostGIS-tillägget måste finnas
+i databasen (postgis-containern skapar det automatiskt).
+
+| Miljövariabel | Standardvärde |
+|---------------|---------------|
+| `DB_PASSWORD` | `byt_till_ett_starkt_losenord` |

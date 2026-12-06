@@ -5,9 +5,9 @@ services:
     environment:
       POSTGRES_DB: gis
       POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: byt_till_ett_starkt_losenord
+      POSTGRES_PASSWORD: postgis
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:15432:5432"
     shm_size: "256mb"
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -17,23 +17,22 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
-  garaged:
+
+  app:
     build:
-      context: ./garage
+      context: .
       dockerfile: Containerfile
-    restart: unless-stopped
+    container_name: fiskeexperten-app
+    depends_on:
+      postgis:
+        condition: service_healthy
+    environment:
+      DB_PASSWORD: postgis
+      spring.datasource.url: jdbc:postgresql://postgis:5432/gis
+      spring.datasource.username: appuser
     ports:
-      - "3900:3900"
-      - "3901:3901"
-      - "3902:3902"
-      - "3903:3903"
-    volumes:
-      - ./garage/garage.toml:/etc/garage.toml
-    healthcheck:
-      test: [ "CMD", "garage", "status" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
 
 volumes:
   pgdata:

@@ -1,47 +1,60 @@
 <!DOCTYPE html>
 <html lang="sv" xmlns:th="http://www.thymeleaf.org">
-<head><th:block th:replace="~{fragments/layout :: head('Skapa konto', 'Skapa ett konto på FiskeExperten.')}"></th:block></head>
-<body>
-<main class="grid min-h-screen lg:grid-cols-2">
-    <section th:replace="~{fragments/layout :: authHero('Börja logga dina fångster.', 'Skapa ett konto så sparas bild, art och position på kartan.')}"></section>
+<head th:replace="~{fragments/layout :: head('Skapa konto – FiskeExperten')}"></head>
+<body class="grid min-h-screen bg-background text-foreground">
 
-    <section class="flex items-center justify-center p-6">
-        <form th:action="@{/registrera}" th:object="${registreringForm}" method="post" novalidate
-              class="w-full max-w-sm rounded-3xl bg-card p-8 shadow-soft">
-            <div th:replace="~{fragments/layout :: mobilLogga}"></div>
-            <h2 class="text-3xl font-bold">Skapa konto</h2>
-            <p class="mt-1 text-sm text-muted-foreground">Det tar en minut.</p>
+<section class="login-hero hidden flex flex-col p-12 overflow-hidden relative bg-gradient-dawn text-lake-foreground">
+    <div class="brand brand--lg text-xl font-semibold flex items-center gap-2 relative z-10">
+        <svg th:replace="~{fragments/icons :: fish('icon')}"></svg> FiskeExperten
+    </div>
+    <div class="login-hero__text relative z-10 max-w-[28rem] mt-auto mb-32">
+        <h1 class="font-display text-4xl font-bold leading-1.2">Börja logga dina fångster.</h1>
+        <p class="mt-4 text-lg opacity-85">Skapa ett konto så sparas bild, art och position på kartan.</p>
+    </div>
+    <div class="login-hero__sun absolute right-24 top-32 w-28 h-28 rounded-full bg-accent/70 blur-[4px]"></div>
+    <svg class="waves absolute bottom-0 left-0 block w-full h-auto text-lake" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="currentColor" opacity=".5" d="M0 60 Q75 20 150 60 T300 60 T450 60 T600 60 V120 H0Z"/>
+        <path fill="currentColor" d="M0 85 Q75 50 150 85 T300 85 T450 85 T600 85 V120 H0Z"/>
+    </svg>
+</section>
 
-            <label for="email" class="mt-6 block text-sm font-medium">E-post</label>
-            <div class="mt-1 flex items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:border-ring"
-                 th:classappend="${#fields.hasErrors('email')} ? 'border-destructive'">
-                <svg th:replace="~{fragments/icons :: mail('h-4 w-4 shrink-0 text-muted-foreground')}"></svg>
-                <input id="email" type="email" th:field="*{email}" autocomplete="email" placeholder="du@exempel.se" class="w-full bg-transparent py-3 outline-none">
-            </div>
-            <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="mt-1 text-[13px] text-destructive"></p>
+<section class="login-form-wrap flex items-center justify-center p-6">
+    <form class="login-card w-full max-w-[24rem] p-8 bg-card rounded-3xl shadow-soft" th:action="@{/registrera}" th:object="${registreringForm}" method="post" novalidate>
+        <div class="brand brand--mobile text-primary mb-6 flex items-center gap-2">
+            <svg th:replace="~{fragments/icons :: fish('icon')}"></svg> FiskeExperten
+        </div>
 
-            <label for="losenord" class="mt-4 block text-sm font-medium">Lösenord</label>
-            <div class="mt-1 flex items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:border-ring"
-                 th:classappend="${#fields.hasErrors('losenord')} ? 'border-destructive'">
-                <svg th:replace="~{fragments/icons :: lock('h-4 w-4 shrink-0 text-muted-foreground')}"></svg>
-                <input id="losenord" name="losenord" type="password" autocomplete="new-password" placeholder="Minst 8 tecken" class="w-full bg-transparent py-3 outline-none">
-            </div>
-            <p th:if="${#fields.hasErrors('losenord')}" th:errors="*{losenord}" class="mt-1 text-[13px] text-destructive"></p>
+        <h2 class="text-3xl font-bold">Skapa konto</h2>
+        <p class="muted text-sm mt-1">Det tar en minut.</p>
 
-            <label for="losenordIgen" class="mt-4 block text-sm font-medium">Upprepa lösenordet</label>
-            <div class="mt-1 flex items-center gap-2 rounded-xl border border-input bg-background px-3 focus-within:border-ring"
-                 th:classappend="${#fields.hasErrors('losenordIgen')} ? 'border-destructive'">
-                <svg th:replace="~{fragments/icons :: lock('h-4 w-4 shrink-0 text-muted-foreground')}"></svg>
-                <input id="losenordIgen" name="losenordIgen" type="password" autocomplete="new-password" placeholder="Samma lösenord igen" class="w-full bg-transparent py-3 outline-none">
-            </div>
-            <p th:if="${#fields.hasErrors('losenordIgen')}" th:errors="*{losenordIgen}" class="mt-1 text-[13px] text-destructive"></p>
+        <label for="email" class="label mt-6 block text-sm font-medium">E-post</label>
+        <div class="input-icon flex items-center gap-2 mt-1 px-3 py-1 border border-input rounded-xl bg-background">
+            <svg th:replace="~{fragments/icons :: mail('icon w-4 h-4 muted')}"></svg>
+            <input id="email" type="email" th:field="*{email}" placeholder="du@exempel.se" autocomplete="email" class="w-full px-0 py-[0.75rem] bg-transparent border-0 outline-0">
+        </div>
+        <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
 
-            <button type="submit" class="mt-6 w-full cursor-pointer rounded-xl bg-primary py-3 font-semibold text-primary-foreground transition hover:opacity-90">Skapa konto</button>
-            <p class="mt-4 text-center text-sm text-muted-foreground">
-                Har du redan ett konto? <a th:href="@{/}" class="font-semibold text-primary hover:underline">Logga in</a>
-            </p>
-        </form>
-    </section>
-</main>
+        <label for="losenord" class="label mt-4 block text-sm font-medium">Lösenord</label>
+        <div class="input-icon flex items-center gap-2 mt-1 px-3 py-1 border border-input rounded-xl bg-background">
+            <svg th:replace="~{fragments/icons :: lock('icon w-4 h-4 muted')}"></svg>
+            <input id="losenord" type="password" name="losenord" placeholder="Minst 8 tecken" autocomplete="new-password" class="w-full px-0 py-[0.75rem] bg-transparent border-0 outline-0">
+        </div>
+        <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('losenord')}" th:errors="*{losenord}"></p>
+
+        <label for="losenordIgen" class="label mt-4 block text-sm font-medium">Upprepa lösenordet</label>
+        <div class="input-icon flex items-center gap-2 mt-1 px-3 py-1 border border-input rounded-xl bg-background">
+            <svg th:replace="~{fragments/icons :: lock('icon w-4 h-4 muted')}"></svg>
+            <input id="losenordIgen" type="password" name="losenordIgen" placeholder="Samma lösenord igen" autocomplete="new-password" class="w-full px-0 py-[0.75rem] bg-transparent border-0 outline-0">
+        </div>
+        <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('losenordIgen')}" th:errors="*{losenordIgen}"></p>
+
+        <button type="submit" class="btn btn-primary w-full mt-6">Skapa konto</button>
+
+        <p class="center small muted mt-4">
+            Har du redan ett konto? <a th:href="@{/}" class="link text-primary font-semibold">Logga in</a>
+        </p>
+    </form>
+</section>
+
 </body>
 </html>

@@ -4,7 +4,14 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 function setup(fetch) {
-    const knapp = { dataset: { url: '/api/artforslag' }, form: { querySelector: () => ({ name: '_csrf', value: 'token' }) }, addEventListener(_, fn) { this.click = fn; } };
+    const knapp = {
+        dataset: {
+            url: '/api/artforslag',
+            csrfHeader: 'X-CSRF-TOKEN',
+            csrfToken: 'token'
+        },
+        addEventListener(_, fn) { this.click = fn; }
+    };
     const bild = { files: [] };
     const art = { value: '' };
     const status = { textContent: '' };
@@ -24,7 +31,8 @@ test('skickar den valda bilden och fyller i arten utan att spara formuläret', a
     await ui.knapp.click();
     assert.equal(request.url, '/api/artforslag');
     assert.equal(request.options.body.fields.bild, fil);
-    assert.equal(request.options.body.fields._csrf, 'token');
+
+    assert.equal(request.options.headers['X-CSRF-TOKEN'], 'token');
     assert.equal(ui.art.value, 'Abborre');
     assert.equal(ui.knapp.disabled, false);
 });

@@ -1,8 +1,9 @@
-package org.example.fiskeexperten;
+package se.fiskeexperten;
 
-import org.example.fiskeexperten.controller.ArtforslagController;
+import se.fiskeexperten.web.ArtforslagController;
+import se.fiskeexperten.service.ArtforslagService;
 import org.example.fiskeexperten.security.SecurityConfig;
-import org.example.fiskeexperten.service.ArtforslagService;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;

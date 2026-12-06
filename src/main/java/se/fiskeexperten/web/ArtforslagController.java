@@ -1,6 +1,7 @@
-package org.example.fiskeexperten.controller;
+package se.fiskeexperten.web;
 
-import org.example.fiskeexperten.service.ArtforslagService;
+import se.fiskeexperten.service.ArtforslagService;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

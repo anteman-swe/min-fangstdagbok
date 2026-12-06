@@ -1,4 +1,4 @@
--- Schemat ägs av Flyway (Hibernate ändrar inget, ddl-auto=none).
+-- Schemat ägs av Flyway (Hibernate ändrar inget, ddl-auto=validate).
 -- Nya ändringar läggs i nya filer: V2__..., V3__... – ändra aldrig en körd migrering.
 
 -- PostGIS-bilderna skapar redan tillägget i databasen som POSTGRES_DB pekar på.
