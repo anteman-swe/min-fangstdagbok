@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: gis
       POSTGRES_USER: appuser
-      POSTGRES_PASSWORD: byt_till_ett_starkt_losenord
+      POSTGRES_PASSWORD: postgis
     ports:
       # 15432 på datorn (inte 5432) så att det inte krockar med en PostgreSQL som är installerad
       # direkt i Windows/Mac. Inne i Docker lyssnar databasen fortfarande på 5432.
@@ -34,6 +34,26 @@ services:
       # FLOCI_SERVICES_S3_ENFORCE_AUTH: "true"
     volumes:
       - flocidata:/app/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Containerfile
+    container_name: fiskeexperten-app
+    depends_on:
+      postgis:
+        condition: service_healthy
+      floci:
+        condition: service_started
+    environment:
+      DB_PASSWORD: postgis
+      spring.datasource.url: jdbc:postgresql://postgis:5432/gis
+      spring.datasource.username: appuser
+      # Inne i Docker når appen Floci via tjänstnamnet, inte localhost
+      S3_ENDPOINT: http://floci:4566
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
 
 volumes:
   pgdata:
