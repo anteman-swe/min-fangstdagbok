@@ -86,19 +86,27 @@ Inställningarna ligger under `fiskeexperten.s3.*` i `application.properties` oc
 miljövariabler (`S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`). Byt endpoint och nycklar
 för att använda riktig AWS S3 eller en annan S3-tjänst – koden är densamma.
 
-Kör utan Docker/S3: sätt `fiskeexperten.bilder.lagring=minne` (bilderna försvinner vid omstart).
+### Köra utan Docker
+
+Sätt `fiskeexperten.bilder.lagring=minne` så sparas bilderna i minnet i stället för i S3 (de försvinner
+vid omstart). Appen behöver fortfarande **PostgreSQL med PostGIS** – peka ut den med `POSTGIS_HOST`,
+`POSTGIS_PORT`, `POSTGIS_DB`, `POSTGIS_USER` och `POSTGIS_PASSWORD`, och ändra `spring.datasource.url`
+i `application.properties` i projektets rot (den har företräde). Docker Compose är redan avstängt
+(`spring.docker.compose.enabled=false`).
 
 ### Säkerhet
 
 - Bucketen är **privat**. Bilder kan bara läsas via en signerad länk som appen skapar.
 - Länkar skapas bara för den som äger fångsten, och de slutar gälla efter 10 minuter.
 - Nycklarna är slumpade (UUID), så andras bilder går inte att gissa sig till.
-- Bara fotoformat godkänns (jpg, png, webp, gif, heic), max 10 MB. SVG stoppas eftersom det kan innehålla skript.
+- Bara fotoformat godkänns (jpg, png, webp, gif, heic), max 10 MB. Appen läser filens första byte
+  (`BildTyp`) för att se vad den *faktiskt* är – en textfil märkt `image/png` nekas. SVG stoppas
+  eftersom det kan innehålla skript.
 - Floci lyssnar bara på `127.0.0.1`, så den nås inte från andra datorer i nätverket.
-- Floci godtar **vilka nycklar som helst** (det är en emulator). Använd aldrig riktiga AWS-nycklar
-  mot Floci. I riktig drift: egen IAM-användare med rätt bara till bucketen, nycklar via miljövariabler.
-- `FLOCI_SERVICES_S3_ENFORCE_AUTH=true` i `compose.yaml` slår på Flocis egen kontroll av privata
-  objekt och okända nycklar. Den är avstängd tills vi testat den med appens nycklar.
+- `FLOCI_SERVICES_S3_ENFORCE_AUTH=true` i `compose.yaml`: Floci kräver giltig signatur, så bucketen
+  kan inte listas och bilderna inte läsas utan appens nycklar eller en presignerad länk.
+- Använd aldrig riktiga AWS-nycklar mot Floci. I riktig drift: egen IAM-användare med rätt bara
+  till bucketen, nycklar via miljövariabler.
 
 ## Tester
 

@@ -29,9 +29,9 @@ services:
       # Spara på disk så att bilderna finns kvar när containern startas om (standard är bara i minnet)
       FLOCI_STORAGE_MODE: persistent
       FLOCI_STORAGE_PERSISTENT_PATH: /app/data
-      # Strängare kontroll: privata objekt kan bara läsas med giltig signatur, okända nycklar nekas.
-      # Avstängt tills vi har testat det tillsammans med appens nycklar – se README ("Säkerhet").
-      # FLOCI_SERVICES_S3_ENFORCE_AUTH: "true"
+      # Kräv giltig signatur: privata bilder kan bara läsas via appen/en presignerad länk,
+      # och osignerade anrop (t.ex. lista bucketen) nekas. Testas i S3BildLagringTest.
+      FLOCI_SERVICES_S3_ENFORCE_AUTH: "true"
     volumes:
       - flocidata:/app/data
 

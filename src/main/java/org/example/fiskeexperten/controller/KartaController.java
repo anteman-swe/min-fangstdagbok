@@ -18,13 +18,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.example.fiskeexperten.model.Fangst;
 import org.example.fiskeexperten.service.AnvandarService;
 import org.example.fiskeexperten.service.BildLagring;
+import org.example.fiskeexperten.service.BildTyp;
 import org.example.fiskeexperten.service.FangstService;
 
 import java.io.IOException;
 import java.net.URI;
 import java.security.Principal;
 import java.util.Optional;
-import java.util.Set;
 
 @Controller
 public class KartaController {
@@ -193,21 +193,25 @@ public class KartaController {
         return anvandarService.idFor(principal.getName());
     }
 
-    /** Bara vanliga fotoformat. SVG och liknande släpps inte igenom eftersom de kan innehålla skript. */
-    private static final Set<String> TILLATNA_BILDTYPER =
-            Set.of("image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif");
-
-    private void kontrolleraBild(FangstForm form, BindingResult result) {
+    /**
+     * Bara vanliga fotoformat godkänns. Filens innehåll kontrolleras (BildTyp), inte bara den
+     * Content-Type som webbläsaren skickar – den kan vara falsk. SVG m.m. nekas eftersom de kan innehålla skript.
+     */
+    private void kontrolleraBild(FangstForm form, BindingResult result) throws IOException {
         MultipartFile bild = form.getBild();
-        if (bild != null && !bild.isEmpty()
-                && (bild.getContentType() == null || !TILLATNA_BILDTYPER.contains(bild.getContentType()))) {
+        if (bild != null && !bild.isEmpty() && BildTyp.identifiera(bild).isEmpty()) {
             result.rejectValue("bild", "bild.typ", "Filen måste vara en bild (jpg, png, webp, gif eller heic)");
         }
     }
 
+    /** Sparar bilden med den typ som filens innehåll visar. */
     private String sparaBildOmFinns(FangstForm form) throws IOException {
         MultipartFile bild = form.getBild();
-        return bild == null || bild.isEmpty() ? null : bildLagring.spara(bild);
+        if (bild == null || bild.isEmpty()) {
+            return null;
+        }
+        String typ = BildTyp.identifiera(bild).orElseThrow(); // redan kontrollerad i kontrolleraBild
+        return bildLagring.spara(bild, typ);
     }
 
     /** Visa sidan igen med panelen öppen och felmeddelanden. */

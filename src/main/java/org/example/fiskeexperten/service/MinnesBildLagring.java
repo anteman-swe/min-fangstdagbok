@@ -21,9 +21,9 @@ public class MinnesBildLagring implements BildLagring {
     private final Map<String, Bild> bilder = new ConcurrentHashMap<>();
 
     @Override
-    public String spara(MultipartFile fil) throws IOException {
+    public String spara(MultipartFile fil, String contentType) throws IOException {
         String nyckel = UUID.randomUUID().toString();
-        bilder.put(nyckel, new Bild(fil.getBytes(), fil.getContentType()));
+        bilder.put(nyckel, new Bild(fil.getBytes(), contentType));
         return nyckel;
     }
 

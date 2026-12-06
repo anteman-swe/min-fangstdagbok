@@ -34,11 +34,13 @@ class S3BildLagringTest {
     private static S3Client s3;
     private static S3Presigner presigner;
     private static BildLagring lagring;
+    private static String endpoint;
 
     @BeforeAll
     static void startaFloci() {
         floci = new GenericContainer<>(DockerImageName.parse("floci/floci:latest"))
                 .withExposedPorts(4566)
+                .withEnv("FLOCI_SERVICES_S3_ENFORCE_AUTH", "true") // samma som i compose.yaml
                 .waitingFor(Wait.forListeningPort());
         floci.start();
 
@@ -49,6 +51,7 @@ class S3BildLagringTest {
         s3 = konfig.s3Client(egenskaper);
         presigner = konfig.s3Presigner(egenskaper);
         lagring = new S3BildLagring(s3, presigner, egenskaper);
+        endpoint = egenskaper.endpoint();
     }
 
     @AfterAll
@@ -64,7 +67,7 @@ class S3BildLagringTest {
 
     @Test
     void bildenSparasOchKanHamtasIgen() throws Exception {
-        String nyckel = lagring.spara(bild());
+        String nyckel = lagring.spara(bild(), "image/png");
 
         assertThat(nyckel).startsWith("fangster/");
         BildLagring.Bild hamtad = lagring.hamta(nyckel).orElseThrow();
@@ -74,12 +77,12 @@ class S3BildLagringTest {
 
     @Test
     void tvaBilderFarOlikaNycklar() throws Exception {
-        assertThat(lagring.spara(bild())).isNotEqualTo(lagring.spara(bild()));
+        assertThat(lagring.spara(bild(), "image/png")).isNotEqualTo(lagring.spara(bild(), "image/png"));
     }
 
     @Test
     void presigneradLankGerBildenUtanAttAppenBehovs() throws Exception {
-        String nyckel = lagring.spara(bild());
+        String nyckel = lagring.spara(bild(), "image/png");
 
         URI lank = lagring.visningsLank(nyckel).orElseThrow();
         assertThat(lank.getQuery()).contains("X-Amz-Signature");
@@ -93,11 +96,32 @@ class S3BildLagringTest {
 
     @Test
     void raderadBildFinnsInteKvar() throws Exception {
-        String nyckel = lagring.spara(bild());
+        String nyckel = lagring.spara(bild(), "image/png");
 
         lagring.radera(nyckel);
 
         assertThat(lagring.hamta(nyckel)).isEmpty();
+    }
+
+    @Test
+    void bildenKanInteLasasUtanSignatur() throws Exception {
+        String nyckel = lagring.spara(bild(), "image/png");
+
+        // Samma adress som den presignerade länken, men utan signatur → ska nekas
+        HttpResponse<String> svar = hamta(URI.create(endpoint + "/test-bilder/" + nyckel));
+        assertThat(svar.statusCode()).isIn(401, 403); // nekad
+    }
+
+    @Test
+    void bucketenKanInteListasUtanSignatur() throws Exception {
+        lagring.spara(bild(), "image/png");
+
+        HttpResponse<String> svar = hamta(URI.create(endpoint + "/test-bilder"));
+        assertThat(svar.statusCode()).isIn(401, 403); // nekad
+    }
+
+    private static HttpResponse<String> hamta(URI uri) throws Exception {
+        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(uri).build(), HttpResponse.BodyHandlers.ofString());
     }
 
     @Test

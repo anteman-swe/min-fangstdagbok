@@ -53,13 +53,13 @@ public class S3BildLagring implements BildLagring {
     }
 
     @Override
-    public String spara(MultipartFile fil) throws IOException {
+    public String spara(MultipartFile fil, String contentType) throws IOException {
         skapaBucketOmDenSaknas();
         String nyckel = MAPP + UUID.randomUUID();
         PutObjectRequest request = PutObjectRequest.builder()
                 .bucket(egenskaper.bucket())
                 .key(nyckel)
-                .contentType(fil.getContentType())
+                .contentType(contentType)
                 .contentLength(fil.getSize())
                 .build();
         try (InputStream in = fil.getInputStream()) {
@@ -75,6 +75,7 @@ public class S3BildLagring implements BildLagring {
                     .bucket(egenskaper.bucket()).key(nyckel).build());
             return Optional.of(new Bild(svar.asByteArray(), svar.response().contentType()));
         } catch (NoSuchKeyException | NoSuchBucketException e) {
+            // Bilden finns inte – eller bucketen har inte skapats än (ingen bild uppladdad ännu)
             return Optional.empty();
         }
     }
@@ -84,7 +85,11 @@ public class S3BildLagring implements BildLagring {
         if (nyckel == null) {
             return;
         }
-        s3.deleteObject(DeleteObjectRequest.builder().bucket(egenskaper.bucket()).key(nyckel).build());
+        try {
+            s3.deleteObject(DeleteObjectRequest.builder().bucket(egenskaper.bucket()).key(nyckel).build());
+        } catch (NoSuchKeyException | NoSuchBucketException e) {
+            // Redan borta – inget att radera
+        }
     }
 
     /** Tillfällig, signerad länk direkt till bilden i S3. */
