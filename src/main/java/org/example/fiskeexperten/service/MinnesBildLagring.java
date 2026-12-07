@@ -1,5 +1,6 @@
 package org.example.fiskeexperten.service;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -9,16 +10,20 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Håller bilderna i minnet – de försvinner när appen startas om. Ersätts av S3 senare. */
+/**
+ * Håller bilderna i minnet – de försvinner när appen startas om.
+ * Används bara med fiskeexperten.bilder.lagring=minne (t.ex. om man kör utan Docker).
+ */
 @Service
+@ConditionalOnProperty(name = "fiskeexperten.bilder.lagring", havingValue = "minne")
 public class MinnesBildLagring implements BildLagring {
 
     private final Map<String, Bild> bilder = new ConcurrentHashMap<>();
 
     @Override
-    public String spara(MultipartFile fil) throws IOException {
+    public String spara(MultipartFile fil, String contentType) throws IOException {
         String nyckel = UUID.randomUUID().toString();
-        bilder.put(nyckel, new Bild(fil.getBytes(), fil.getContentType()));
+        bilder.put(nyckel, new Bild(fil.getBytes(), contentType));
         return nyckel;
     }
 
