@@ -2,6 +2,7 @@ package org.example.fiskeexperten.controller;
 
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -17,9 +18,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.example.fiskeexperten.model.Fangst;
 import org.example.fiskeexperten.service.AnvandarService;
 import org.example.fiskeexperten.service.BildLagring;
+import org.example.fiskeexperten.service.BildTyp;
 import org.example.fiskeexperten.service.FangstService;
 
 import java.io.IOException;
+import java.net.URI;
 import java.security.Principal;
 import java.util.Optional;
 
@@ -154,12 +157,28 @@ public class KartaController {
         return "redirect:/karta";
     }
 
-    /** Skickar fångstens bild till webbläsaren (används i <img src="...">). Bara för fångstens ägare. */
+    /**
+     * Fångstens bild (används i <img src="...">). Bara fångstens ägare får den.
+     * Med S3 skickas webbläsaren vidare (302) till en tillfällig, signerad länk direkt till bilden i bucketen.
+     * Utan sådana länkar (minneslagring) skickar servern bilden själv.
+     */
     @GetMapping("/fangster/{id}/bild")
     public ResponseEntity<byte[]> bild(@PathVariable Long id, Principal principal) {
-        return fangstService.hitta(agare(principal), id)
-                .map(Fangst::getBildNyckel)
-                .flatMap(bildLagring::hamta)
+        Optional<String> nyckel = fangstService.hitta(agare(principal), id).map(Fangst::getBildNyckel);
+        if (nyckel.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+
+        Optional<URI> lank = bildLagring.visningsLank(nyckel.get());
+        if (lank.isPresent()) {
+            // no-store: be om en ny signerad länk varje gång, så att en gammal (utgången) inte återanvänds
+            return ResponseEntity.status(HttpStatus.FOUND)
+                    .location(lank.get())
+                    .cacheControl(CacheControl.noStore())
+                    .build();
+        }
+
+        return bildLagring.hamta(nyckel.get())
                 .map(b -> ResponseEntity.ok()
                         .contentType(MediaType.parseMediaType(b.contentType()))
                         .cacheControl(CacheControl.noCache())
@@ -174,17 +193,25 @@ public class KartaController {
         return anvandarService.idFor(principal.getName());
     }
 
-    private void kontrolleraBild(FangstForm form, BindingResult result) {
+    /**
+     * Bara vanliga fotoformat godkänns. Filens innehåll kontrolleras (BildTyp), inte bara den
+     * Content-Type som webbläsaren skickar – den kan vara falsk. SVG m.m. nekas eftersom de kan innehålla skript.
+     */
+    private void kontrolleraBild(FangstForm form, BindingResult result) throws IOException {
         MultipartFile bild = form.getBild();
-        if (bild != null && !bild.isEmpty()
-                && (bild.getContentType() == null || !bild.getContentType().startsWith("image/"))) {
-            result.rejectValue("bild", "bild.typ", "Filen måste vara en bild (jpg, png …)");
+        if (bild != null && !bild.isEmpty() && BildTyp.identifiera(bild).isEmpty()) {
+            result.rejectValue("bild", "bild.typ", "Filen måste vara en bild (jpg, png, webp, gif eller heic)");
         }
     }
 
+    /** Sparar bilden med den typ som filens innehåll visar. */
     private String sparaBildOmFinns(FangstForm form) throws IOException {
         MultipartFile bild = form.getBild();
-        return bild == null || bild.isEmpty() ? null : bildLagring.spara(bild);
+        if (bild == null || bild.isEmpty()) {
+            return null;
+        }
+        String typ = BildTyp.identifiera(bild).orElseThrow(); // redan kontrollerad i kontrolleraBild
+        return bildLagring.spara(bild, typ);
     }
 
     /** Visa sidan igen med panelen öppen och felmeddelanden. */
