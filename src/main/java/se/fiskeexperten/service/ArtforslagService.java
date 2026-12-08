@@ -45,7 +45,7 @@ public class ArtforslagService {
             try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
                 Iterator<ImageReader> lasare = ImageIO.getImageReaders(in);
                 if (!lasare.hasNext()) {
-                    throw new IllegalArgumentException("Filen är inte en giltig bild (JPEG, PNG eller GIF).");
+                    throw new IllegalArgumentException("Filen är inte en giltig bild (JPEG eller PNG).");
                 }
                 ImageReader reader = lasare.next();
                 try {
@@ -53,8 +53,8 @@ public class ArtforslagService {
                     typ = switch (format) {
                         case "jpeg", "jpg" -> "image/jpeg";
                         case "png" -> "image/png";
-                        case "gif" -> "image/gif";
-                        default -> throw new IllegalArgumentException("Bilden måste vara JPEG, PNG eller GIF.");
+                        // Gemini tar inte emot GIF, så bara JPEG och PNG skickas vidare.
+                        default -> throw new IllegalArgumentException("Bilden måste vara JPEG eller PNG.");
                     };
                     reader.setInput(in);
                     if ((long) reader.getWidth(0) * reader.getHeight(0) > 40_000_000) {
@@ -87,11 +87,11 @@ public class ArtforslagService {
                     .call()
                     .content();
         } catch (RuntimeException e) {
-            throw new ArtforslagException("Kunde inte hämta artförslag från OpenAI.", e);
+            throw new ArtforslagException("Kunde inte hämta artförslag från Gemini.", e);
         }
 
         if (art == null || art.isBlank()) {
-            throw new ArtforslagException("OpenAI returnerade inget artförslag.");
+            throw new ArtforslagException("Gemini returnerade inget artförslag.");
         }
 
         return art.trim();

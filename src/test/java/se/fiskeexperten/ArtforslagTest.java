@@ -53,6 +53,20 @@ class ArtforslagTest {
     }
 
     @Test
+    void nekarGifEftersomGeminiInteStoderDet() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB), "gif", bytes);
+        var gif = new MockMultipartFile("bild", "fisk.gif", "image/gif", bytes.toByteArray());
+        var service = new ArtforslagService(
+                new StaticListableBeanFactory().getBeanProvider(ChatClient.Builder.class)
+        );
+
+        assertThatThrownBy(() -> service.foresla(gif))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Bilden måste vara JPEG eller PNG.");
+    }
+
+    @Test
     void skickarBildOchLaserSvar() throws Exception {
         var fiskbild = bild();
         var modell = mock(ChatModel.class);
