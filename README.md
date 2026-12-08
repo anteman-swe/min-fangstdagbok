@@ -28,6 +28,16 @@ export DB_PASSWORD=byt_till_ett_starkt_losenord
   Utan profilen skapar du ett konto på `/registrera`.
 - Öppna http://localhost:8080
 
+## Artförslag med Gemini
+
+Artförslag är avstängda som standard. För att aktivera funktionen lokalt,
+sätt `SPRING_AI_MODEL_CHAT=google-genai` och ange din egen Gemini-nyckel
+i `GEMINI_API_KEY` under Environment variables i IntelliJ. Starta sedan
+om appen. Fältet Active profiles kan vara tomt.
+
+När du klickar på **Föreslå art** skickas den valda bilden till Google Gemini.
+Kontrollera artförslaget innan du sparar fångsten.
+
 ## Teknikstack
 
 | Komponent | Teknik |

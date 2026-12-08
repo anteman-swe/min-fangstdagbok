@@ -105,10 +105,14 @@
             </label>
             <p class="error mt-1 text-sm text-destructive" th:if="${#fields.hasErrors('bild')}" th:errors="*{bild}"></p>
 
-            <!-- TODO (Trello: AI-kortet): koppla till Spring AI -->
-            <button type="button" class="btn btn-secondary w-full mt-3 text-sm px-4 py-2" disabled title="Kommer snart">
-                <svg th:replace="~{fragments/icons :: sparkles('icon w-4 h-4 accent')}"></svg> Identifiera art med AI
+
+            <button type="button" id="foresla-art" class="btn btn-secondary w-full mt-3 text-sm px-4 py-2"
+                    th:data-url="@{/api/artforslag}"
+                    th:attr="data-csrf-header=${_csrf.headerName},data-csrf-token=${_csrf.token}">
+                <svg th:replace="~{fragments/icons :: sparkles('icon w-4 h-4 accent')}"></svg>
+                Föreslå art
             </button>
+            <p id="artforslag-status" role="status" class="mt-1 text-sm text-muted-foreground"></p>
 
             <div class="field mt-4">
                 <label for="art" class="label block text-sm font-medium">Art</label>
@@ -162,5 +166,6 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script th:src="@{/js/karta.js}"></script>
+<script th:src="@{/js/artforslag.js}"></script>
 </body>
 </html>
