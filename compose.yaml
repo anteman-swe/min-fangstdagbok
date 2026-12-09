@@ -7,6 +7,8 @@ services:
       POSTGRES_USER: appuser
       POSTGRES_PASSWORD: postgis
     ports:
+      # 15432 på datorn (inte 5432) så att det inte krockar med en PostgreSQL som är installerad
+      # direkt i Windows/Mac. Inne i Docker lyssnar databasen fortfarande på 5432.
       - "127.0.0.1:15432:5432"
     shm_size: "256mb"
     volumes:
@@ -17,6 +19,21 @@ services:
       timeout: 5s
       retries: 5
       start_period: 30s
+  # S3-lagring för fångstbilderna. Floci är en gratis emulator av AWS (bl.a. S3) som körs lokalt.
+  floci:
+    image: floci/floci:latest
+    ports:
+      # Bara åtkomlig från den egna datorn (127.0.0.1), inte från nätverket
+      - "127.0.0.1:4566:4566"
+    environment:
+      # Spara på disk så att bilderna finns kvar när containern startas om (standard är bara i minnet)
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      # Kräv giltig signatur: privata bilder kan bara läsas via appen/en presignerad länk,
+      # och osignerade anrop (t.ex. lista bucketen) nekas. Testas i S3BildLagringTest.
+      FLOCI_SERVICES_S3_ENFORCE_AUTH: "true"
+    volumes:
+      - flocidata:/app/data
 
   app:
     build:
@@ -26,13 +43,18 @@ services:
     depends_on:
       postgis:
         condition: service_healthy
+      floci:
+        condition: service_started
     environment:
       DB_PASSWORD: postgis
       spring.datasource.url: jdbc:postgresql://postgis:5432/gis
       spring.datasource.username: appuser
+      # Inne i Docker når appen Floci via tjänstnamnet, inte localhost
+      S3_ENDPOINT: http://floci:4566
     ports:
       - "127.0.0.1:8080:8080"
     restart: unless-stopped
 
 volumes:
   pgdata:
+  flocidata:

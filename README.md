@@ -11,8 +11,8 @@ på detta system (anteman anger Java 27).*
 Krav: Java 21+, Maven, Docker (för PostGIS via Docker Compose).
 
 ```sh
-# Starta PostGIS-databasen
-docker compose up -d
+# Starta PostGIS-databasen och Floci (S3). Inte "app" – den skulle ta port 8080.
+docker compose up -d postgis floci
 
 # Sätt databaslösenordet
 export DB_PASSWORD=byt_till_ett_starkt_losenord
@@ -21,7 +21,22 @@ export DB_PASSWORD=byt_till_ett_starkt_losenord
 ./mvnw spring-boot:run
 ```
 
-Öppna sedan http://localhost:8080
+- `spring.docker.compose.enabled=false`, så PostGIS och Floci startas med kommandot ovan.
+  Vill du köra hela appen i Docker: `docker compose up -d` (då körs appen i containern `app`).
+- PostGIS nås på port **15432** på datorn (inte 5432), så att den inte krockar med en lokalt installerad PostgreSQL.
+- Profilen `dev` lägger in ett demokonto: **demo@fiskeexperten.se / demo1234** med fyra exempelfångster.
+  Utan profilen skapar du ett konto på `/registrera`.
+- Öppna http://localhost:8080
+
+## Artförslag med Gemini
+
+Artförslag är avstängda som standard. För att aktivera funktionen lokalt,
+sätt `SPRING_AI_MODEL_CHAT=google-genai` och ange din egen Gemini-nyckel
+i `GEMINI_API_KEY` under Environment variables i IntelliJ. Starta sedan
+om appen. Fältet Active profiles kan vara tomt.
+
+När du klickar på **Föreslå art** skickas den valda bilden till Google Gemini.
+Kontrollera artförslaget innan du sparar fångsten.
 
 ## Teknikstack
 
@@ -64,3 +79,52 @@ i databasen (postgis-containern skapar det automatiskt).
 | Miljövariabel | Standardvärde |
 |---------------|---------------|
 | `DB_PASSWORD` | `byt_till_ett_starkt_losenord` |
+
+## Bilder i S3 (Floci)
+
+Fångstbilderna sparas i en S3-bucket. Lokalt körs [Floci](https://github.com/floci-io/floci), en gratis
+AWS-emulator, i Docker på `localhost:4566`. Bucketen (`fiskeexperten-bilder`) skapas automatiskt
+första gången en bild laddas upp.
+
+1. **Uppladdning:** formuläret skickar bilden till appen, som sparar den i S3 med en slumpad nyckel
+   (`fangster/<uuid>`). Nyckeln sparas på fångsten i databasen.
+2. **Visning:** `<img src="/fangster/5/bild">` → appen kollar att fångsten tillhör den inloggade
+   användaren och skickar webbläsaren vidare till en **presignerad länk** direkt till bilden i S3.
+   Länken gäller i 10 minuter (`fiskeexperten.s3.lank-giltighet`).
+
+Inställningarna ligger under `fiskeexperten.s3.*` i `application.properties` och kan sättas med
+miljövariabler (`S3_ENDPOINT`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET`). Byt endpoint och nycklar
+för att använda riktig AWS S3 eller en annan S3-tjänst – koden är densamma.
+
+### Köra utan Docker
+
+Sätt `fiskeexperten.bilder.lagring=minne` så sparas bilderna i minnet i stället för i S3 (de försvinner
+vid omstart). Appen behöver fortfarande **PostgreSQL med PostGIS** – peka ut den med `POSTGIS_HOST`,
+`POSTGIS_PORT`, `POSTGIS_DB`, `POSTGIS_USER` och `POSTGIS_PASSWORD`, och ändra `spring.datasource.url`
+i `application.properties` i projektets rot (den har företräde). Docker Compose är redan avstängt
+(`spring.docker.compose.enabled=false`).
+
+### Säkerhet
+
+- Bucketen är **privat**. Bilder kan bara läsas via en signerad länk som appen skapar.
+- Länkar skapas bara för den som äger fångsten, och de slutar gälla efter 10 minuter.
+- Nycklarna är slumpade (UUID), så andras bilder går inte att gissa sig till.
+- Bara fotoformat godkänns (jpg, png, webp, gif, heic), max 10 MB. Appen läser filens första byte
+  (`BildTyp`) för att se vad den *faktiskt* är – en textfil märkt `image/png` nekas. SVG stoppas
+  eftersom det kan innehålla skript.
+- Floci lyssnar bara på `127.0.0.1`, så den nås inte från andra datorer i nätverket.
+- `FLOCI_SERVICES_S3_ENFORCE_AUTH=true` i `compose.yaml`: Floci kräver giltig signatur, så bucketen
+  kan inte listas och bilderna inte läsas utan appens nycklar eller en presignerad länk.
+- Använd aldrig riktiga AWS-nycklar mot Floci. I riktig drift: egen IAM-användare med rätt bara
+  till bucketen, nycklar via miljövariabler.
+
+## Tester
+
+```sh
+./mvnw test                                # Java-tester (startar PostGIS och Floci i Docker via Testcontainers)
+node --test "src/test/js/**/*.test.js"     # tester för karta.js
+```
+
+## Inte klart än
+
+- **AI** – knappen "Identifiera art med AI" är avstängd tills Spring AI är inkopplat.
